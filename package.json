@@ -1,0 +1,35 @@
+{
+  "name": "hirevelle-mcp",
+  "version": "1.0.0",
+  "description": "Hirevelle profile tools as an MCP server: fixed-rule LinkedIn and CV checks that never invent achievements and store nothing.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "server.mjs",
+  "bin": {
+    "hirevelle-mcp": "./stdio.mjs",
+    "hirevelle-mcp-http": "./http.mjs"
+  },
+  "scripts": {
+    "start": "node http.mjs",
+    "stdio": "node stdio.mjs",
+    "test": "node --test",
+    "bundle": "node scripts/bundle.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "author": "Cardzo Entertainment",
+  "homepage": "https://hirevelle.cardzo.co.in/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chittychat-studio/hirevelle-mcp.git"
+  }
+}
