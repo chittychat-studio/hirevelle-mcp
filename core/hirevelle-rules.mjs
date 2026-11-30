@@ -326,7 +326,7 @@ export function matchAd(ad, me) {
   (ad.match(/\b[A-Z][A-Z0-9&+#]{1,9}(?:\/[A-Z][A-Z0-9]{0,9})?s?\b/g) || []).forEach(a => {
     const base = /[A-Z0-9]s$/.test(a) ? a.slice(0, -1) : a;
     if (ACR_STOP.has(base) || base.length < 2) return;
-    const k = base.toLowerCase(); if (!terms.has(k)) terms.set(k, countIn(ad, k) + countIn(ad, k + "s"));
+    const k = base.toLowerCase(); if (!terms.has(k) && terms.size < 200) terms.set(k, countIn(ad, k) + countIn(ad, k + "s"));
   });
   [...terms.keys()].forEach(k => {
     if (k.endsWith("s") && terms.has(k.slice(0, -1))) { terms.set(k.slice(0, -1), terms.get(k.slice(0, -1)) + terms.get(k)); terms.delete(k); }
@@ -339,7 +339,7 @@ export function matchAd(ad, me) {
     (presentIn(me, k) ? have : miss).push({ ...item, key: k });
   });
   const groups = [];
-  ad.split(/[.;:\n()]/).filter(s => /\bor\b/i.test(s)).forEach(seg => {
+  ad.split(/[.;:\n()]/).filter(s => /\bor\b/i.test(s)).slice(0, 60).forEach(seg => {
     const inSeg = [...terms.keys()].filter(k => termRe(k).test(" " + seg.toLowerCase() + " "));
     if (inSeg.length > 1) groups.push(inSeg);
   });
