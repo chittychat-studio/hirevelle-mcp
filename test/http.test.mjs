@@ -16,7 +16,7 @@ test("initialize, tools/list and tools/call over Streamable HTTP", async () => {
   const client = new Client({ name: "http-test", version: "1.0.0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(base + "/mcp")));
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, 7);
   const args = { text: "Retail Supervisor · Stock, rotas and tills · I plan shifts so busy days run smoothly" };
   const r = await client.callTool({ name: "check_profile", arguments: args });
   assert.deepEqual(r.structuredContent, R.checkProfile(args));
@@ -50,6 +50,26 @@ test("CORS echoes allowed origins only, and preflight is 204", async () => {
   assert.equal(ok.headers.get("access-control-allow-origin"), "https://chatgpt.com");
   const bad = await fetch(base + "/health", { headers: { Origin: "https://evil.example" } });
   assert.equal(bad.headers.get("access-control-allow-origin"), null);
+  await stop(srv);
+});
+
+test("a disallowed Origin gets 403 on every method; no Origin still works", async () => {
+  const { srv, base } = await start({ allowedOrigins: ["https://chatgpt.com"] });
+  const evil = { Origin: "https://evil.example" };
+  const call = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const json = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+  const post = await fetch(base + "/mcp", { method: "POST", headers: { ...json, ...evil }, body: call });
+  assert.equal(post.status, 403);
+  assert.equal((await post.json()).error.message, "Origin not allowed.");
+  assert.equal(post.headers.get("access-control-allow-origin"), null);
+  const pre = await fetch(base + "/mcp", { method: "OPTIONS", headers: { ...evil, "Access-Control-Request-Method": "POST" } });
+  assert.equal(pre.status, 403);
+  assert.equal((await fetch(base + "/health", { headers: evil })).status, 403);
+  assert.equal((await fetch(base + "/health")).status, 200);
+  const allowed = await fetch(base + "/mcp", { method: "POST", headers: { ...json, Origin: "https://chatgpt.com" }, body: call });
+  assert.notEqual(allowed.status, 403);
+  const none = await fetch(base + "/mcp", { method: "POST", headers: json, body: call });
+  assert.notEqual(none.status, 403);
   await stop(srv);
 });
 

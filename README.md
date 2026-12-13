@@ -1,6 +1,6 @@
 # Hirevelle MCP server
 
-Check a LinkedIn profile or CV for buzzwords, AI-sounding phrases and missing results, and compare it with a job ad. The checks are fixed rules, not an AI model: the same text always gets the same result, every flag says why, and nothing is ever invented.
+Check a LinkedIn profile or CV for buzzwords, AI-sounding phrases and missing results, scan a CV for what applicant tracking software may misread, and compare it with a job ad. The checks are fixed rules, not an AI model: the same text always gets the same result, every flag says why, and nothing is ever invented.
 
 This is the server behind the free tools on [hirevelle.cardzo.co.in](https://hirevelle.cardzo.co.in/), packaged for Claude, ChatGPT and any other MCP client.
 
@@ -13,7 +13,7 @@ https://mcp.hirevelle.cardzo.co.in/mcp
 ```
 
 - **Claude:** Settings, Connectors, Add custom connector, then paste the URL.
-- **ChatGPT:** Settings, Apps and connectors, Create, then paste the URL.
+- **ChatGPT:** add a custom MCP server, paste the URL and choose no authentication.
 - **Claude Code:** `claude mcp add --transport http hirevelle https://mcp.hirevelle.cardzo.co.in/mcp`
 
 It is listed in the official MCP registry as `in.co.cardzo.hirevelle/mcp`.
@@ -25,12 +25,16 @@ Every tool is read-only (`readOnlyHint: true`, `destructiveHint: false`, `openWo
 | Tool | What it does |
 |---|---|
 | `check_profile` | Checks a headline, About section and experience bullets, or a whole CV, for buzzwords, AI-sounding phrases, a missing role title, missing results, task-style bullets and certificates without proof. |
+| `scan_cv` | Scans CV text for what applicant tracking software may misread: contact details, a title on the first line, plain headings, job date ranges, word count, symbol-font characters, ligatures, decorative bullets and column gaps. It gives no score. |
 | `clean_up_text` | Swaps cliches for plain words and removes filler. It only removes or swaps words; it never adds anything. |
 | `match_job_ad` | Lists the terms in a job ad that the profile doesn't mention, so you can add the ones that are true. |
 | `build_headline` | Builds a headline from three parts: your role, your field or tool, and one real result. |
+| `suggest_headlines` | Suggests up to four headlines from a current headline or a whole profile, by reordering and trimming the words given. |
 | `certificate_proof` | Turns a course certificate into a line of proof: what you built or did with it. |
 
 There is also one prompt, `rewrite_with_proof`, which asks the model to rewrite a profile using only facts the user gave.
+
+The tools work in English only.
 
 ## Privacy
 

@@ -5,6 +5,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { createServer } from "./server.mjs";
 
 export const BODY_LIMIT = 200 * 1024;
+export const BATCH_LIMIT = 5;
 
 const rpcError = (res, status, code, message) => {
   if (res.headersSent) return;
@@ -29,9 +30,11 @@ const readBody = req => new Promise((resolve, reject) => {
 
 export function createHttpServer({ allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://chatgpt.com,https://claude.ai").split(",").map(s => s.trim()).filter(Boolean) } = {}) {
   return createNodeServer(async (req, res) => {
-    const url = new URL(req.url, "http://localhost");
+    let url;
+    try { url = new URL(req.url, "http://localhost"); } catch { rpcError(res, 400, -32600, "Bad request"); return; }
     const origin = req.headers.origin;
-    if (origin && allowedOrigins.includes(origin)) {
+    if (origin && !allowedOrigins.includes(origin)) { rpcError(res, 403, -32600, "Origin not allowed."); return; }
+    if (origin) {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -43,7 +46,7 @@ export function createHttpServer({ allowedOrigins = (process.env.ALLOWED_ORIGINS
     if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
     if (url.pathname === "/health" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, name: "hirevelle", tools: 5 }));
+      res.end(JSON.stringify({ ok: true, name: "hirevelle", tools: 7 }));
       return;
     }
     if (url.pathname === "/.well-known/openai-apps-challenge" && req.method === "GET") {
@@ -65,6 +68,7 @@ export function createHttpServer({ allowedOrigins = (process.env.ALLOWED_ORIGINS
       rpcError(res, 400, -32700, "Parse error");
       return;
     }
+    if (Array.isArray(body) && body.length > BATCH_LIMIT) { rpcError(res, 400, -32600, "Too many requests in one batch."); return; }
 
     const server = createServer();
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

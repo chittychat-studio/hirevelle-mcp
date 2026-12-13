@@ -26,7 +26,7 @@ export const ROLES = ["business analyst","project manager","programme manager","
   "joiner","bricklayer","welder","labourer","cleaner","porter","barista","waiter","waitress","bartender","courier",
   "picker","packer","forklift driver","hgv driver","delivery driver","customer support","customer service",
   "store manager","area manager","sales assistant","shop assistant","volunteer"];
-export const DOMAIN = ["servicenow","itsm","itil","aws","azure","gcp","salesforce","jira","sap","agile","scrum","safe","kanban",
+export const DOMAIN = ["servicenow","itsm","itil","aws","azure","gcp","salesforce","jira","sap","agile","scrum","safe","gas safe","kanban",
   "sql","power bi","tableau","python","cloud","erp","crm","api","migration","prince2","pmp","data","fintech",
   "nhs","banking","insurance","telecom","retail","public sector","healthcare","saas","b2b",
   "ai","genai","generative ai","llm","llms","prompt engineering","machine learning","copilot","chatgpt","claude",
@@ -46,7 +46,7 @@ export const DOMAIN = ["servicenow","itsm","itil","aws","azure","gcp","salesforc
   "bengali","urdu","punjabi","gujarati","marathi","mandarin","portuguese","german","polish"];
 const NOT_YEAR = "(?!(?:19|20)\\d\\d\\b)";
 export const OUTCOME = new RegExp([
-  NOT_YEAR + "\\d[\\d,.]*\\s*(%|percent|per cent|x\\b|k\\b|m\\b|bn\\b|million|billion|thousand)",
+  "(?:^|[^\\d])" + NOT_YEAR + "\\d[\\d,.]{0,30}\\s*(%|percent|per cent|x\\b|k\\b|m\\b|bn\\b|million|billion|thousand)",
   "[£$€₹]\\s?\\d",
   "\\bfrom\\b[^.;]{0,30}\\d[^.;]{0,30}\\bto\\b[^.;]{0,25}\\d",
   "\\bfrom\\b[^.;]{0,30}\\bto\\b[^.;]{0,15}\\b(an? )?(hour|minute|day|week|month|night)s?\\b",
@@ -59,7 +59,7 @@ export const OUTCOME = new RegExp([
   "\\b(weeks?|days?|months?) (early|ahead)\\b", "\\bahead of (plan|deadline)\\b",
   "\\b(beat|beating|exceeded|exceeding|above|against) (a |the |my |our )?target",
   "\\bby (half|a third|a quarter|two thirds|" + NOT_YEAR + "\\d+(\\.\\d+)?\\s*(%|percent|x|hours?|minutes?|days?|weeks?|points?))",
-  NOT_YEAR + "\\d[\\d,.]*\\s+(\\S+\\s+){0,2}(an hour|per hour|a day|per day|per shift|a shift|a week|per week|a night|per night)\\b",
+  "(?:^|[^\\d])" + NOT_YEAR + "\\d[\\d,.]{0,30}\\s+(\\S+\\s+){0,2}(an hour|per hour|a day|per day|per shift|a shift|a week|per week|a night|per night)\\b",
   "\\b(fewer|faster|cheaper)\\b",
   "\\b(reduced|reduces|reducing|cut|cuts|cutting|saved|saves|saving|halved|halving|doubled|tripled|increased|grew|lifted|raised|improved|boosted|replaced|replaces|replace|replacing|removed|removing|eliminated|eliminating|automated|automates|automating|migrated|launched|shipped|ships|scaled|consolidated|prevented|recovered|unblocked|rescued|won|adopted|achieved|awarded|promoted)\\b",
   "\\b(fixed|resolved|closed|trained|onboarded|moved|processed|handled|served|supported|managed|led|built|delivered|wrote|created|ran|hired|coached|mentored|tested|picked|packed|signed off|completed|raised|sold|cooked|installed|cared for)\\b(\\s+\\S+){0,5}\\s+" + NOT_YEAR + "\\d",
@@ -72,8 +72,14 @@ export const ALLOWED_PHRASES = ["customer journey","user journey","journey map",
   "robust testing","holistic test"];
 export const CTA = /(reach out|get in touch|contact me|message me|dm me|email me|e-mail me|my email|email:|open to|looking for|let's talk|let's connect|happy to (chat|talk)|welcome the opportunity|would love to (hear|talk|chat)|talk to me|@)/i;
 
+const CASED = {
+  safe: /(^|[^A-Za-z0-9])(SAF[Ee])(?=[^A-Za-z0-9]|$)/g,
+  rest: /(^|[^A-Za-z0-9])(REST(?:ful)?)(?=[^A-Za-z0-9]|$)/g,
+  lean: /(^|[^A-Za-z0-9])(Lean|LEAN|lean(?=\s+(?:manufacturing|methodology|methods|principles|practices|thinking|management|tools|processes|six sigma)))(?=[^A-Za-z0-9]|$)/g
+};
+const straight = s => s.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
 const find = (text, list) => {
-  const lower = " " + text.toLowerCase() + " ";
+  const lower = " " + straight(text).toLowerCase() + " ";
   return list.filter(w => new RegExp("(^|[^a-z])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?([^a-z]|$)").test(lower));
 };
 const quote = arr => arr.map(w => `"${w}"`).join(", ");
@@ -97,27 +103,27 @@ export function checkHeadline(h) {
       : { ok: false, t: "Role comes late", d: "Move your role title to the front. The start is what most people see." });
   }
   const ACR_IGNORE = new Set(["I","A","UK","US","USA","EU","CV","OK","IT","HR","AND","THE","OR","TO","OF","IN","ON","FOR","AT"]);
-  const acr = (h.match(/\b[A-Z][A-Z0-9&]{1,7}\b/g) || []).filter(x => !ACR_IGNORE.has(x) && !ROLES.includes(x.toLowerCase()));
-  const dom = [...new Set([...find(h, DOMAIN), ...acr])];
+  const acr = /[a-z]/.test(h) ? (h.match(/\b[A-Z][A-Z0-9&]{1,7}\b/g) || []).filter(x => !ACR_IGNORE.has(x) && !ROLES.includes(x.toLowerCase())) : [];
+  const dom = [...new Set([...find(h, DOMAIN).filter(w => !CASED[w] || h.search(CASED[w]) >= 0), ...acr])];
   out.push(dom.length
     ? { ok: true, t: "Names a tool, method or field", d: `Found ${quote(dom.slice(0, 4))}.` }
     : { ok: false, t: "No tool, method or field", d: "Add a tool, licence, standard or field you know (e.g. Excel, forklift licence, HACCP, nursing, banking). It's how people find you." });
   out.push(OUTCOME.test(h)
     ? { ok: true, t: "Hints at an outcome", d: "There's a number or a result word. That's what makes a headline specific." }
     : { ok: true, tip: true, t: "Optional: add a result if you have a true one", d: "A real result (what got faster, cheaper, fixed or better) makes a headline stand out. If you don't have one yet, a clear role and field is fine. Never invent a number." });
-  if (/^\s*[^|·•,]{0,60}\s(at|@)\s[^|·•,]+(\||·|•|,|$)/i.test(h) && !/^\s*(student|pupil|school leaver|graduate|intern|apprentice|volunteer)\b/i.test(h))
+  if (/^\s*(?:[^\s|·•,]+\s+){1,5}(?:at|@)\s+(?!(?:scale|night|nights|home|heart|work|speed|pace|large|all|every|any|a|an|least|most|once|risk|height|sea|their|my|our|your|its)\b)[^\s|·•,]+(?:\s+[^\s|·•,]+){0,3}\s*(\||·|•|,|$)/i.test(h) && !/^\s*(student|pupil|school leaver|graduate|intern|apprentice|volunteer)\b/i.test(h))
     out.push({ ok: false, t: "Starts with \"Title at Company\"", d: "This is LinkedIn's default. It says where you work, not what you're good at." });
-  const pipes = (h.match(/\|/g) || []).length;
+  const pipes = (h.match(/[|·•]/g) || []).length;
   if (pipes >= 5) out.push({ ok: false, t: `${pipes + 1} separate parts`, d: "Six or more parts can be hard to read. Keep the ones employers filter on (role, field, licences, location) and cut the rest." });
   return out;
 }
 
 export const CERT = /\b(certified|certification|certifications|certificate|certificates|accredited|accreditation|badge|prince2|pmp|istqb|completed [^.\n]{0,40}\bcourse|passed [^.\n]{0,40}\bexam)\b/i;
 export const PROOF = /\b(built|build|builds|created|creates|deployed|implemented|designed|prototyped|developed|automated|automates|launched|shipped|used (it|this|them|that) to|applied [^.\n]{0,60}\bto (build|prototype|automate|create|design|deliver|improve|fix|reduce|launch))\b/i;
-const hasProof = t => PROOF.test(t) || OUTCOME.test(t);
+const hasProof = t => PROOF.test(t) || OUTCOME.test(t.replace(/\b(achieved|awarded|completed|won)\b/gi, " "));
 
 export function certAbout(text) {
-  const sents = text.split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+  const sents = text.replace(/([.!?])\s+/g, "$1\n").split(/\n+/).map(x => x.trim()).filter(Boolean);
   const certIdx = sents.map((x, i) => CERT.test(x) ? i : -1).filter(i => i >= 0);
   if (!certIdx.length) return [];
   const bare = certIdx.filter(i => !hasProof(sents[i]) && !(sents[i + 1] && hasProof(sents[i + 1])));
@@ -143,7 +149,8 @@ export function checkAbout(a) {
     : len < 200
       ? { ok: false, t: `Short About section: ${len} characters`, d: "There's room to say a little more about what you do and what you want next. Short is fine if it's clear." }
       : { ok: true, t: `Length OK: ${len} characters`, d: "Within LinkedIn's 2,600-character limit." });
-  const firstLine = a.trim().split(/(?<=[.!?])\s|\n/)[0] || "";
+  a = straight(a);
+  const firstLine = a.trim().replace(/([.!?])\s/, "$1\n").split("\n")[0] || "";
   const weakOpen = /^(i am|i'm)\s+(a|an)\s+(passionate|dedicated|motivated|results|highly|dynamic|seasoned|experienced)/i.test(firstLine)
     || /^(with|having)\s+(over\s+)?\d+\+?\s+years/i.test(firstLine);
   out.push(weakOpen
@@ -166,7 +173,7 @@ export function checkAbout(a) {
 }
 
 export function flagged(text) {
-  let cleaned = " " + text.toLowerCase() + " ";
+  let cleaned = " " + straight(text).toLowerCase() + " ";
   ALLOWED_PHRASES.forEach(ph => { cleaned = cleaned.split(ph).join(" "); });
   return { buzz: find(text, BUZZ), ai: find(cleaned, AI) };
 }
@@ -237,22 +244,28 @@ export function parseProfile(text) {
   let headline = "";
   const first = (lines[i] || "").trim();
   if (first && !BUL_RE.test(lines[i]) && !HEADING_RE.test(first) && first.length <= 220 && !/[.!?]$/.test(first)) { headline = first; i++; }
-  const about = [], bullets = []; let para = [], skipped = 0;
+  const about = [], bullets = []; let para = [], skipped = 0, inBullet = false;
+  const lowerStart = s => /^[a-z]/.test(s);
+  const plainLine = j => { const n = lines[j]; return n !== undefined && n.trim() && !BUL_RE.test(n) && !HEADING_RE.test(n.trim()) ? n.trim() : ""; };
   const flush = () => { if (para.length) { about.push(para.join(" ")); para = []; } };
   for (; i < lines.length; i++) {
     const raw = lines[i], t = raw.trim();
-    if (BUL_RE.test(raw)) { flush(); bullets.push(t.replace(BUL_RE, "").trim()); continue; }
-    if (!t) { flush(); continue; }
-    if (HEADING_RE.test(t)) { flush(); skipped++; continue; }
-    if (t.length < 80 && !/[.!?]$/.test(t) && (bullets.length || about.length || para.length)) { flush(); skipped++; continue; }
+    if (BUL_RE.test(raw)) { flush(); bullets.push(t.replace(BUL_RE, "").trim()); inBullet = true; continue; }
+    if (!t) { flush(); inBullet = false; continue; }
+    if (HEADING_RE.test(t)) { flush(); skipped++; inBullet = false; continue; }
+    if (inBullet && lowerStart(t)) { bullets[bullets.length - 1] += " " + t; continue; }
+    inBullet = false;
+    const wrapped = lowerStart(t) || lowerStart(plainLine(i + 1)) || (para.length > 0 && !/[.!?:]$/.test(para[para.length - 1]));
+    if (t.length < 80 && !/[.!?]$/.test(t) && !wrapped && (bullets.length || about.length || para.length)) { flush(); skipped++; continue; }
     para.push(t);
   }
   flush();
   return { headline, about: about.join("\n\n"), bullets: bullets.join("\n"), bulletCount: bullets.length, skipped };
 }
 
+const NOUN_BEFORE = /\b(the|of|financial|operating|more|much|high|low|no|little|any|some|its|their|our|your|with|have|has|had)\s+$/i;
 const SWAPS = [
-  [/\bleverag(e|es|ed|ing)\b/gi, { e: "use", es: "uses", ed: "used", ing: "using" }],
+  [/\bleverag(e|es|ed|ing)\b(?!\s+(?:buy-?outs?|finance|loans?|lending|debt|capital|ratios?|funds?|etfs?|positions?|trading|products?|recapitali[sz]ations?)\b)/gi, { e: "use", es: "uses", ed: "used", ing: "using" }],
   [/\butili[sz](e|es|ed|ing)\b/gi, { e: "use", es: "uses", ed: "used", ing: "using" }],
   [/\bspearhead(|s|ed|ing)\b/gi, { "": "lead", s: "leads", ed: "led", ing: "leading" }],
   [/\bempower(|s|ed|ing)\b/gi, { "": "help", s: "helps", ed: "helped", ing: "helping" }],
@@ -260,35 +273,36 @@ const SWAPS = [
   [/\bembark(|s|ed|ing) on\b/gi, { "": "start", s: "starts", ed: "started", ing: "starting" }]
 ];
 const DROPS = [
-  /\bin today's (fast[- ]paced|ever[- ]changing|ever[- ]evolving|competitive|digital) (world|environment|landscape|market|age),?\s*/gi,
-  /\s*\bin an? (fast[- ]paced|dynamic|ever[- ]changing|ever[- ]evolving|challenging) (environment|setting|world|workplace)\b/gi,
-  /\s*\bwith (extensive|proven|vast|wide|wide-ranging) experience\b/gi,
+  /\bin today['’]s (fast[- ]paced|ever[- ]changing|ever[- ]evolving|competitive|digital) (world|environment|landscape|market|age),?\s*/gi,
+  /\s?\bin an? (fast[- ]paced|dynamic|ever[- ]changing|ever[- ]evolving|challenging) (environment|setting|world|workplace)\b/gi,
+  /\s?\bwith (extensive|proven|vast|wide|wide-ranging) experience\b/gi,
   /\b(seamless|seamlessly|cutting[- ]edge|fast[- ]paced|ever[- ](changing|evolving)|transformative|unparalleled|meticulous|meticulously)\s+(?=\w)/gi
 ];
 const ADJ = "(?:passionate(?!\\s+about)|results[- ]driven|highly motivated|self[- ]motivated|motivated|seasoned|dedicated|hard[- ]?working|detail[- ]oriented)";
-const ADJ_WITH_ARTICLE = new RegExp("\\b(an?)\\s+(?:" + ADJ + "\\s*(?:,|and)?\\s+)+(?=([A-Za-z]))", "gi");
-const ADJ_BARE = new RegExp("\\b" + ADJ + "\\s*(?:,|and)?\\s+(?=[A-Za-z])", "gi");
+const ADJ_WITH_ARTICLE = new RegExp("\\b(an?)\\s+(?:" + ADJ + "(?:\\s*,|\\s+and)?\\s+)+(?=([A-Za-z]))", "gi");
+const ADJ_BARE = new RegExp("\\b" + ADJ + "(?:\\s*,|\\s+and)?\\s+(?=[A-Za-z])", "gi");
 const SEGMENT_DROP = /^(team player|passionate about .+|hard[- ]?work(er|ing)|go[- ]getter|self[- ]starter|people person|results[- ]driven( professional)?|motivated individual|dedicated professional|detail[- ]oriented|excellent communication skills)$/i;
 
 export function cleanText(text, isHeadline) {
   const changes = []; let t = text;
   const note = msg => { if (!changes.includes(msg)) changes.push(msg); };
   if (isHeadline) {
-    const parts = t.split(/\s*[|·•]\s*/);
+    const parts = t.split(/[|·•]/);
     if (parts.length > 1) {
       const kept = parts.filter(seg => { if (SEGMENT_DROP.test(seg.trim())) { note(`dropped "${seg.trim()}" from the headline`); return false; } return true; });
-      t = kept.join(" · ");
+      if (kept.length < parts.length) t = kept.map(s => s.trim()).join(" · ");
     }
   }
-  SWAPS.forEach(([re, map]) => { t = t.replace(re, (m, g) => { const r = map[(g || "").toLowerCase()]; if (!r) return m; note(`"${m}" → "${r}"`); return /^[A-Z]/.test(m) ? r[0].toUpperCase() + r.slice(1) : r; }); });
-  DROPS.forEach(re => { t = t.replace(re, m => { note(`removed "${m.trim().replace(/,$/, "")}"`); return ""; }); });
+  SWAPS.forEach(([re, map]) => { t = t.replace(re, (m, g, at, src) => { const r = map[(g || "").toLowerCase()]; if (!r || (/^leverage$/i.test(m) && NOUN_BEFORE.test(src.slice(Math.max(0, at - 12), at)))) return m; note(`"${m}" → "${r}"`); return /^[A-Z]/.test(m) ? r[0].toUpperCase() + r.slice(1) : r; }); });
+  DROPS.forEach(re => { t = t.replace(re, m => { note(`removed "${m.trim().replace(/,$/, "")}"`); return /^\s*[A-Z]/.test(m) ? "\u0001" : ""; }); });
   t = t.replace(ADJ_WITH_ARTICLE, (m, art, next) => { note(`removed "${m.replace(/^\s*an?\s+/i, "").trim().replace(/\s*(,|and)$/i, "")}"`); const an = /[aeio]/i.test(next); const a = an ? "an" : "a"; return (art[0] === "A" ? a[0].toUpperCase() + a.slice(1) : a) + " "; });
-  t = t.replace(ADJ_BARE, m => { note(`removed "${m.trim().replace(/\s*(,|and)$/i, "")}"`); return ""; });
-  const dashes = (t.match(/\s*—\s*/g) || []).length;
-  if (dashes) { t = t.replace(/\s*—\s*/g, ", "); note(`${dashes} em dash${dashes > 1 ? "es" : ""} → comma${dashes > 1 ? "s" : ""}`); }
-  if (changes.length) t = t.replace(/\b([Aa]) (?!one\b|once\b|eu|uni|use|usu)([aeioAEIO])/g, (m, a, v) => (a === "A" ? "An " : "an ") + v);
+  t = t.replace(ADJ_BARE, m => { note(`removed "${m.trim().replace(/\s*(,|and)$/i, "")}"`); return /^[A-Z]/.test(m) ? "\u0001" : ""; });
+  const dashes = (t.match(/—/g) || []).length;
+  if (dashes) { t = t.replace(/\s{0,4}—\s*/g, ", "); note(`${dashes} em dash${dashes > 1 ? "es" : ""} → comma${dashes > 1 ? "s" : ""}`); }
+  if (changes.length) t = t.replace(/(^|[.!?]\s+|\n)A (?!one\b|once\b|eu|uni|use|usu)([aeioAEIO])/g, "$1An $2").replace(/\ba (?!one\b|once\b|eu|uni|use|usu)([aeioAEIO])/g, "an $1");
+  t = t.replace(/(\u0001\s*)([a-z])/g, (m, s, b) => s + b.toUpperCase()).replace(/\u0001/g, "");
   t = t.replace(/[ \t]{2,}/g, " ").replace(/ ,/g, ",").replace(/,\s*,/g, ",").replace(/,\s*\./g, ".").replace(/\(\s*\)/g, "")
-       .replace(/(^|[.!?]\s+|\n)([a-z])/g, (m, a, b) => a + b.toUpperCase()).trim();
+       .trim();
   return { text: t, changes };
 }
 
@@ -307,8 +321,8 @@ const SKILLS = [...new Set([...DOMAIN, ...EXTRA_SKILLS])];
 export const ACR_STOP = new Set(["I","A","UK","US","USA","EU","CV","OK","IT","HR","TBC","ASAP","FTE","AM","PM","NB","ETC","UTC","GMT","JD","WFH","OTE","CEO","CTO","CFO","COO","VP","AND","THE","OR","TO","OF","IN","ON","FOR","WE","YOU","OUR","ID","DE","PLC","LTD","INC","LLC","GBP","USD","EUR","INR","Q1","Q2","Q3","Q4","FAQ","NEW","ALL","PO","BA","MS","SME","SMES","FTC","PTO","NET"]);
 const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const termRe = t => new RegExp("(^|[^a-z0-9])" + reEsc(t.toLowerCase()) + "(?=[^a-z0-9]|$)", "g");
-const countIn = (text, t) => ((" " + text.toLowerCase() + " ").match(termRe(t)) || []).length;
-const original = (text, t) => { const m = new RegExp("(^|[^a-z0-9])(" + reEsc(t) + ")(?=[^a-z0-9]|$)", "i").exec(text); return m ? m[2] : t; };
+const countIn = (text, t) => ((CASED[t] ? text : " " + text.toLowerCase() + " ").match(CASED[t] || termRe(t)) || []).length;
+const original = (text, t) => { const m = (CASED[t] ? new RegExp(CASED[t].source) : new RegExp("(^|[^a-z0-9])(" + reEsc(t) + ")(?=[^a-z0-9]|$)", "i")).exec(text); return m ? m[2] : t; };
 export const VENDOR = /^(adobe|microsoft|ms|google|aws|azure|amazon|apple|salesforce|oracle|sap|atlassian)\s+/;
 const variants = k => {
   const v = [k, k + "s", k + "es"];
@@ -319,11 +333,13 @@ const variants = k => {
   return v;
 };
 const presentIn = (text, k) => variants(k).some(v => countIn(text, v) > 0);
+const HEAD_WORDS = new Set(["SKILLS","ROLE","ABOUT","BENEFITS","OVERVIEW","SUMMARY","EXPERIENCE","DUTIES","ESSENTIAL","DESIRABLE","SALARY","LOCATION","PURPOSE","PERKS"]);
+const isHeading = l => { const t = l.trim().replace(/:$/, ""); return /^[A-Z][A-Z' -]*[A-Z]$/.test(t) && (/\s/.test(t) || HEAD_WORDS.has(t)); };
 
 export function matchAd(ad, me) {
   const terms = new Map();
   SKILLS.forEach(t => { const n = countIn(ad, t); if (n) terms.set(t.toLowerCase(), n); });
-  (ad.match(/\b[A-Z][A-Z0-9&+#]{1,9}(?:\/[A-Z][A-Z0-9]{0,9})?s?\b/g) || []).forEach(a => {
+  (ad.split("\n").filter(l => !isHeading(l)).join("\n").match(/\b[A-Z][A-Z0-9&+#]{1,9}(?:\/[A-Z][A-Z0-9]{0,9})?s?\b/g) || []).forEach(a => {
     const base = /[A-Z0-9]s$/.test(a) ? a.slice(0, -1) : a;
     if (ACR_STOP.has(base) || base.length < 2) return;
     const k = base.toLowerCase(); if (!terms.has(k) && terms.size < 200) terms.set(k, countIn(ad, k) + countIn(ad, k + "s"));
@@ -332,54 +348,83 @@ export function matchAd(ad, me) {
     if (k.endsWith("s") && terms.has(k.slice(0, -1))) { terms.set(k.slice(0, -1), terms.get(k.slice(0, -1)) + terms.get(k)); terms.delete(k); }
   });
   const keys = [...terms.keys()];
-  keys.forEach(k => { if (keys.some(o => o !== k && o.includes(k) && terms.get(o) >= terms.get(k))) terms.delete(k); });
-  const have = [], miss = [];
+  keys.forEach(k => { if (keys.some(o => o !== k && termRe(k).test(" " + o + " ") && terms.get(o) >= terms.get(k))) terms.delete(k); });
+  const have = [], miss = [], seen = new Map();
+  const has = k => { if (!seen.has(k)) seen.set(k, presentIn(me, k)); return seen.get(k); };
   [...terms.entries()].sort((x, y) => y[1] - x[1]).forEach(([k, n]) => {
     const item = { label: original(ad, k), n };
-    (presentIn(me, k) ? have : miss).push({ ...item, key: k });
+    (has(k) ? have : miss).push({ ...item, key: k });
   });
-  const groups = [];
+  const groups = [], allKeys = [...terms.keys()];
   ad.split(/[.;:\n()]/).filter(s => /\bor\b/i.test(s)).slice(0, 60).forEach(seg => {
-    const inSeg = [...terms.keys()].filter(k => termRe(k).test(" " + seg.toLowerCase() + " "));
-    if (inSeg.length > 1) groups.push(inSeg);
+    const low = " " + seg.toLowerCase() + " ", spans = [];
+    allKeys.forEach(k => { const re = termRe(k); let m; while ((m = re.exec(low)) !== null) spans.push({ k, s: m.index + m[1].length, e: m.index + m[0].length }); });
+    if (spans.length < 2) return;
+    spans.sort((x, y) => x.s - y.s);
+    const gap = (from, to) => (low.slice(from, to).match(/[a-z0-9]+/g) || []).length;
+    const orRe = /[^a-z0-9]or(?=[^a-z0-9])/g; let o, prev = null;
+    while ((o = orRe.exec(low)) !== null) {
+      const at = o.index + 1, after = at + 2;
+      const right = spans.find(sp => sp.s >= after);
+      let i = spans.length - 1; while (i >= 0 && spans[i].e > at) i--;
+      if (!right || i < 0 || gap(after, right.s) > 2 || gap(spans[i].e, at) > 2) { prev = null; continue; }
+      const g = new Set([spans[i].k, right.k]);
+      while (i > 0 && /^[\s,\/]*$/.test(low.slice(spans[i - 1].e, spans[i].s))) { i--; g.add(spans[i].k); }
+      if (prev && [...g].some(k => prev.has(k))) g.forEach(k => prev.add(k)); else { groups.push(g); prev = g; }
+    }
   });
   const covered = new Set();
-  groups.forEach(g => { if (g.some(k => presentIn(me, k))) g.forEach(k => covered.add(k)); });
+  groups.forEach(g => { if ([...g].some(has)) g.forEach(k => covered.add(k)); });
   const alt = miss.filter(m => covered.has(m.key));
   return { have, miss: miss.filter(m => !covered.has(m.key)), alt, total: terms.size };
 }
 
-export const NOT_BUILT = /\b(nothing|not yet|did not|didn't|haven't|have not|watched|studied|revised|passed the (quiz|exam|test))\b/i;
+export const NOT_BUILT = /^\s*(i\s+)?((have|just|only)\s+)*(nothing|not yet|none|did not|didn't|haven't|have not|watched|studied|revised|passed the (quiz|exam|test))\b/i;
 
 const str = v => (typeof v === "string" ? v : "");
 const shape = (r, scope) => ({ ok: !!r.ok, scope: r.scope || scope, title: r.t, detail: r.d, ...(r.tip ? { tip: true } : {}) });
 
-export function runChecks(h, a, bl) {
+export function runChecks(h, a, bl, cv) {
   let all = [];
   if (looksNonEnglish([h, a, bl].join(" ")))
     all.push({ ok: false, scope: "Note", t: "This may not be in English", d: "The checker only understands English, so results for other languages (or mixed text) will be unreliable." });
   if (h) all = all.concat(checkHeadline(h).map(r => ({ ...r, scope: "Headline" })), wordChecks(h, "Headline"));
-  if (a) all = all.concat(checkAbout(a).map(r => ({ ...r, scope: "About" })), wordChecks(a, "About"));
+  if (a) all = all.concat(cv ? [] : checkAbout(a).map(r => ({ ...r, scope: "About" })), wordChecks(a, cv ? "Summary" : "About"));
   if (bl) all = all.concat(checkBullets(bl).map(r => ({ ...r, scope: "Bullets" })), wordChecks(bl, "Bullets"));
-  all.sort((x, y) => x.ok - y.ok);
+  const rank = r => (r.ok ? (r.tip ? 1 : 2) : 0);
+  all.sort((x, y) => rank(x) - rank(y));
   return all;
+}
+
+const CV_EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/i;
+const cvPhone = text => (text.match(/\+?\d[\d\s().-]{7,17}\d/g) || []).some(m => m.replace(/\D/g, "").length >= 9);
+const CV_HEADS = /^(?:(?:work|professional|relevant) experience|experience|(?:employment|work|career) history|employment|education|qualifications|(?:(?:key|core|technical) )?skills)\s*:?$/im;
+
+export function isCv(text) {
+  const t = str(text);
+  if ([CV_EMAIL.test(t), cvPhone(t), CV_HEADS.test(t)].filter(Boolean).length < 2) return false;
+  const first = t.split("\n").find(l => l.trim()) || "";
+  return !(/[|·•]| at /.test(first) && !CV_EMAIL.test(first) && !cvPhone(first));
 }
 
 export function checkProfile({ text, headline, about, bullets } = {}) {
   let parsed = { headline: "", about: "", bullets: "" };
+  const cv = isCv(str(text));
   if (str(text).trim()) {
     const pr = parseProfile(str(text).trim());
-    parsed = { headline: pr.headline, about: pr.about, bullets: pr.bullets };
+    parsed = cv
+      ? { headline: "", about: pr.about.split(/\n{2,}/).filter(part => part.length > 140 || !/@|\d[\d\s().-]{7,}\d/.test(part)).join("\n\n"), bullets: pr.bullets }
+      : { headline: pr.headline, about: pr.about, bullets: pr.bullets };
   }
   if (typeof headline === "string") parsed.headline = headline;
   if (typeof about === "string") parsed.about = about;
   if (typeof bullets === "string") parsed.bullets = bullets;
   const h = parsed.headline.trim(), a = parsed.about.trim(), bl = parsed.bullets.trim();
-  const all = (h || a || bl) ? runChecks(h, a, bl) : [];
+  const all = (h || a || bl) ? runChecks(h, a, bl, cv) : [];
   const flaggedPhrases = [...new Set([h, a, bl].filter(Boolean).flatMap(x => { const f = flagged(x); return [...f.buzz, ...f.ai]; }))];
   const checks = all.map(r => shape(r));
-  const passed = checks.filter(c => c.ok).length;
-  return { checks, passed, total: checks.length, flaggedPhrases, parsed };
+  const passed = checks.filter(c => c.ok && !c.tip).length;
+  return { checks, passed, total: checks.filter(c => !c.tip).length, flaggedPhrases, parsed, cv };
 }
 
 export function cleanUp({ text, isHeadline } = {}) {
@@ -407,6 +452,91 @@ export function buildHeadline({ role, toolOrField, outcome } = {}) {
   return { headline, length: headline.length, overLimit: headline.length > 220, checks };
 }
 
+const YEARS = /\b\d{1,2}\+?\s*(?:years?|yrs?)\b/i;
+const YEARS_BODY = /\b\d{1,2}\+?\s*(?:years?|yrs?)(?:(?:['’]|\s+of)?\s+experience)?(?:\s+(?:in|across)\s+[A-Z][\w&-]*(?:(?:,|\s+and|\s+&)?\s+[A-Z][\w&-]*){0,3})?/;
+const CRED_SRC = "\\b(?:PSM ?I{1,3}|PSPO ?I{0,3}|CSM|CSPO|PMP|CAPM|PRINCE2(?: (?:Practitioner|Foundation))?|ITIL(?: ?v?\\d)?(?: Foundation)?|ISTQB|CISSP|CCNA|ACCA|CIMA|CFA|CIPD|(?:[A-Z][\\w+#.]+\\s+){1,3}[Cc]ertified(?:\\s+[A-Z][\\w+#.]*){0,3})(?![A-Za-z0-9])";
+const CRED_ONE = new RegExp(CRED_SRC);
+
+export function suggestHeadlineList(text) {
+  const raw = text.replace(/\r/g, "").trim();
+  const oneLine = !/\n/.test(raw);
+  const pr = parseProfile(raw);
+  const headline = pr.headline || (oneLine ? raw : "");
+  const body = oneLine ? "" : [pr.about, pr.bullets].filter(Boolean).join("\n");
+  const sep = /\|/.test(headline) ? " | " : " · ";
+  const tidy = s => cleanText(s, false).text.replace(/^[\s,;:·|•]+|[\s.,;:·|•]+$/g, "");
+  const has = (s, list) => find(s, list).length > 0;
+  const empty = s => { const f = flagged(s); return f.buzz.length > 0 || f.ai.length > 0 || SEGMENT_DROP.test(s); };
+  const facts = { role: "", proof: [], cred: [], years: [], field: [], other: [] };
+  const kindOf = s => YEARS.test(s) ? "years"
+    : CERT.test(s) || CRED_ONE.test(s) ? "cred"
+    : /\d/.test(s) || OUTCOME.test(s) ? "proof"
+    : has(s, DOMAIN) || /\b[A-Z]{2,}\b/.test(s) ? "field" : "other";
+  const segs = headline ? headline.split(/\s*[|·•]\s*/).map(tidy).filter(Boolean) : [];
+  segs.forEach(s => {
+    if (empty(s)) return;
+    if (!facts.role && has(s, ROLES) && !YEARS.test(s)) { const r = s.replace(/\s+(?:at|@)\s+.*$/i, ""); facts.role = has(r, ROLES) ? r : s; return; }
+    facts[kindOf(s)].push(s);
+  });
+  if (body) {
+    if (!facts.role) {
+      const line = raw.split("\n").map(l => l.trim()).find(l => l && l !== headline && l.length <= 60 && !/[.!?]$/.test(l) && !BUL_RE.test(l) && has(l, ROLES));
+      const part = line ? line.split(/\s*(?:,|\||·|•|\s[-–]\s|\s+(?:at|@)\s+)\s*/).find(p => has(p, ROLES)) : "";
+      if (part && !empty(part)) facts.role = tidy(part);
+    }
+    const known = () => [facts.role, ...facts.proof, ...facts.cred, ...facts.years, ...facts.field, ...facts.other].join(" \n ").toLowerCase();
+    const sentences = pr.about.replace(/([.!?])\s+/g, "$1\n").split(/\n+/);
+    const proof = [...splitBullets(pr.bullets), ...sentences].map(tidy)
+      .filter(l => l.length >= 15 && l.length <= 80 && /\d/.test(l) && OUTCOME.test(l) && !YEARS.test(l) && !WEAK_START.test(l) && !CERT.test(l) && !empty(l) && !known().includes(l.toLowerCase()));
+    facts.proof.push(...proof.slice(0, 2));
+    const creds = [...new Set(body.match(new RegExp(CRED_SRC, "g")) || [])].filter(c => !known().includes(c.toLowerCase())).slice(0, 3);
+    if (creds.length) facts.cred.push(creds.join(", "));
+    if (!facts.years.length) { const y = YEARS_BODY.exec(body); if (y && /experience|\s(?:in|across)\s/.test(y[0])) facts.years.push(y[0]); }
+    const lower = body.toLowerCase();
+    const tools = find(body, DOMAIN).map(w => {
+      const re = new RegExp("(^|[^A-Za-z])(" + reEsc(w) + ")(?=[^A-Za-z]|$)", "gi");
+      const hits = [...body.matchAll(re)].map(m => m[2]);
+      return { w, shown: hits.find(h => /[A-Z]/.test(h)) || "", n: hits.length, at: lower.indexOf(w) };
+    }).filter(t => t.shown && !known().includes(t.w)).sort((a, b) => b.n - a.n || a.at - b.at).slice(0, 3).map(t => t.shown);
+    if (tools.length) facts.field.push(tools.join(", "));
+  }
+  if (!facts.role) return { list: [], need: "role" };
+  const build = (order, max, each) => {
+    const out = [facts.role];
+    order.forEach(k => facts[k].slice(0, each).forEach(s => { if (out.length < max && (out.join(sep) + sep + s).length <= 220) out.push(s); }));
+    return out;
+  };
+  const plans = [
+    ["Proof first", ["proof", "cred", "years", "field", "other"], 5, 9],
+    ["Certificates first", facts.cred.length ? ["cred", "years", "proof", "field", "other"] : null, 5, 9],
+    ["Search terms first", ["field", "years", "cred", "proof", "other"], 5, 9],
+    ["Short", ["proof", "cred", "field", "years", "other"], 3, 1]
+  ];
+  const norm = s => s.split(/\s*[|·•]\s*/).join("|").toLowerCase();
+  const seen = new Set(headline ? [norm(headline)] : []);
+  const list = [];
+  plans.forEach(([label, order, max, each]) => {
+    if (!order) return;
+    const partsOut = build(order, max, each);
+    const t = partsOut.join(sep);
+    if (partsOut.length < 2 || seen.has(norm(t))) return;
+    seen.add(norm(t));
+    const fails = [...checkHeadline(t), ...wordChecks(t, "Headline")].filter(c => !c.ok).length;
+    list.push({ label, text: t, fails });
+  });
+  return { list, need: list.length ? "" : "more" };
+}
+
+export function suggestHeadlines({ text } = {}) {
+  const t = str(text).trim();
+  if (!t) return { suggestions: [], note: "Give the current headline or the whole profile." };
+  const { list, need } = suggestHeadlineList(t);
+  const note = need === "role" ? "No job title found. Put the role you do, or the one you want, on the first line."
+    : need === "more" ? "There is nothing to reorder yet. Add the About section or experience bullets, or a tool, certificate or result."
+    : "These only reorder and trim the text given, so check each one is still true before using it.";
+  return { suggestions: list.map(s => ({ label: s.label, headline: s.text, length: s.text.length, toFix: s.fails })), note };
+}
+
 export function certificateProof({ certificateName, issuer, whatYouBuilt, result } = {}) {
   const tidy = v => str(v).trim().replace(/[\s.,;:]+$/, "");
   const trimDot = v => str(v).trim().replace(/[.\s]+$/, "");
@@ -420,4 +550,54 @@ export function certificateProof({ certificateName, issuer, whatYouBuilt, result
     ? "This describes studying, not something you built or changed. That's fine, but it isn't a bullet yet. Keep the certificate under Licenses & certifications until you've used it on something real."
     : null;
   return { licenseEntry, bullet, warning };
+}
+
+const ATS_HEADS = [
+  ["Experience", /^(?:(?:work|professional|relevant) experience|experience|(?:employment|work|career) history|employment)$/i],
+  ["Education", /^(?:education|education (?:and|&) (?:training|qualifications)|academic (?:background|qualifications)|qualifications)$/i],
+  ["Skills", /^(?:(?:key|core|technical|professional) )?(?:skills|competencies)(?: (?:and|&) [a-z]+)?$/i]
+];
+const ATS_MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?";
+const ATS_DATE = "(?:(?:" + ATS_MONTH + "\\s+|\\d{1,2}[/.])?(?:19|20)\\d{2})";
+const ATS_RANGE = new RegExp(ATS_DATE + "\\s*(?:-|–|—|to|until)\\s*(?:" + ATS_DATE + "|present|current|now|date|ongoing)", "gi");
+
+export function atsScan(cv) {
+  const out = [], add = (ok, t, d) => out.push({ ok, t, d });
+  const lines = cv.split("\n"), full = lines.map(l => l.trim()).filter(Boolean);
+  const words = (cv.match(/\S+/g) || []).length;
+  const email = /[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/i.test(cv);
+  const phone = (cv.match(/\+?\d[\d\s().-]{7,17}\d/g) || []).some(m => { const n = m.replace(/\D/g, "").length; return n >= 9 && n <= 15; });
+  add(email, email ? "Email address found" : "No email address in the text", email ? "It copied across as plain text, so software can read it." : "If your CV has one, it may sit in a header, footer, text box or image, which often do not copy. Put it in the main body near the top.");
+  add(phone, phone ? "Phone number found" : "No phone number in the text", phone ? "It copied across as plain text." : "If your CV has one, it may sit in a header, footer or text box. Put it in the main body near the top.");
+  if (full.length && /^(?:curriculum vitae|cv|r[eé]sum[eé])$/i.test(full[0].replace(/[^a-zé ]/gi, "").trim()))
+    add(false, "The first line is a title, not your name", `It starts with "${full[0].slice(0, 40)}". Some systems take the first line as your name, so put your name there.`);
+  const heads = full.map(l => l.replace(/^[\s#*•·\-–]+|[\s:*_]+$/g, "")).filter(l => l.length < 40);
+  const found = ATS_HEADS.filter(([, re]) => heads.some(h => re.test(h))).map(([n]) => n);
+  ATS_HEADS.forEach(([n]) => {
+    if (!found.includes(n)) add(false, `No plain "${n}" heading`, `Software sorts a CV into sections by looking for standard headings on a line of their own. Use a plain one such as "${n === "Experience" ? "Work experience" : n}".`);
+  });
+  if (found.length) add(true, `Standard heading${found.length === 1 ? "" : "s"} found: ${found.join(", ")}`, "Each sits on a line of its own, where software looks for it.");
+  const ranges = (cv.match(ATS_RANGE) || []).length;
+  add(ranges > 0, ranges ? `${ranges} job date range${ranges === 1 ? "" : "s"} in a standard form` : "No job dates in a form software reads", ranges ? "Dates like \"Mar 2021 - Present\" let software work out how long you held each job." : "Give each job a start and an end, like \"Mar 2021 - Present\" or \"2019 - 2023\", on the same line.");
+  if (words < 150) add(false, `Only ${words} word${words === 1 ? "" : "s"} came through`, "That is short for a whole CV. Check that everything copied: text in text boxes, tables and images often does not.");
+  else add(true, `${words} words came through`, "Compare the box with your CV to make sure nothing is missing or out of order.");
+  const broken = (cv.match(/[\uFFFD\uE000-\uF8FF\u25A1]/g) || []).length;
+  if (broken) add(false, `${broken} unreadable character${broken === 1 ? "" : "s"}`, "These usually come from icons or a symbol font. Software sees a blank or a box, so replace them with plain words such as \"Email:\" or \"Phone:\".");
+  const lig = (cv.match(/[\uFB00-\uFB06]/g) || []).length;
+  if (lig) add(false, `${lig} joined letter pair${lig === 1 ? "" : "s"} (such as \uFB01 or \uFB02)`, "The font has fused two letters into one character, so a search for a word like \"office\" can miss it. Switch the font or turn ligatures off, then export again.");
+  const fancy = lines.filter(l => /^\s*[\u27A2\u27A4\u25BA\u25B6\u2713\u2714\u2756\u25C6\u25A0\u25CF\u25CB\u2666\u2605\u2606\u2192\u21D2\u00BB\u2794\u2611]/.test(l)).length;
+  if (fancy) add(false, `${fancy} line${fancy === 1 ? "" : "s"} with decorative bullet symbols`, "Arrows, ticks and diamonds can turn into stray characters in some systems. Use a plain round bullet or a hyphen.");
+  const spaced = cv.match(/(?:^|\s)((?:[A-Za-z] ){4,}[A-Za-z])(?=\s|$)/);
+  if (spaced) add(false, "Letter-spaced text", `"${spaced[1].slice(0, 30)}" reads as separate letters, not a word. Type the word normally and add spacing with the font settings instead.`);
+  const cols = lines.filter(l => /\S(?:\t+| {4,})\S/.test(l)).length;
+  if (cols >= 3) add(false, `${cols} lines look like a table or columns`, "Wide gaps or tabs inside a line usually mean a table or a two-column layout. Software can read across the columns and mix the two sides up. A single column is safest.");
+  if (!broken && !lig && !fancy && !spaced && cols < 3) add(true, "No layout or character problems in the text", "No symbol-font characters, joined letters, letter-spaced words or column gaps.");
+  if (looksNonEnglish(cv)) add(false, "This may not be in English", "The scanner only understands English headings and dates, so results for other languages will be unreliable.");
+  return out;
+}
+
+export function scanCv({ text } = {}) {
+  const cv = str(text).trim();
+  const rows = cv ? atsScan(cv).sort((x, y) => x.ok - y.ok).map(r => ({ ok: r.ok, title: r.t, detail: r.d })) : [];
+  return { toFix: rows.filter(r => !r.ok), passed: rows.filter(r => r.ok) };
 }

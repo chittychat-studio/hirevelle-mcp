@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { checkProfile, cleanUp, matchJobAd, buildHeadline, certificateProof } from "./core/hirevelle-rules.mjs";
+import { checkProfile, cleanUp, matchJobAd, buildHeadline, suggestHeadlines, certificateProof, scanCv } from "./core/hirevelle-rules.mjs";
 
 const ANNOTATIONS = { readOnlyHint: true, openWorldHint: false, idempotentHint: true, destructiveHint: false };
 const PROMISE = "It uses fixed rules, not AI, never invents achievements, and stores nothing.";
@@ -11,13 +11,13 @@ const reply = (data, summary) => ({
 });
 
 export function createServer() {
-  const server = new McpServer({ name: "hirevelle", version: "1.0.0" });
+  const server = new McpServer({ name: "hirevelle", version: "1.2.0" });
 
   server.registerTool("check_profile", {
     title: "Check a LinkedIn profile or CV",
-    description: `Checks a LinkedIn headline, About section and experience bullets (or a pasted CV) for buzzwords, AI-sounding phrases, a missing role title, missing results, task-style bullets and certificates without proof. Pass the whole profile as "text", or the parts separately. ${PROMISE}`,
+    description: `Checks a LinkedIn headline, About section and experience bullets, or a pasted CV, for buzzwords, AI-sounding phrases, a missing role title, missing results, task-style bullets and certificates without proof. Pass the whole profile or CV as "text", or the parts separately. Text that reads as a CV (two of: an email address, a phone number, a standard CV heading) skips the LinkedIn-only headline and About rules. English only. ${PROMISE}`,
     inputSchema: {
-      text: z.string().max(20000).optional().describe("The whole profile or CV in one go. First line is read as the headline."),
+      text: z.string().max(20000).optional().describe("The whole profile or CV in one go. For a profile, the first line is read as the headline."),
       headline: z.string().max(400).optional().describe("Headline only. Overrides the headline found in text."),
       about: z.string().max(5000).optional().describe("About section only. Overrides the About found in text."),
       bullets: z.string().max(8000).optional().describe("Experience bullets, one per line. Overrides the bullets found in text.")
@@ -29,6 +29,21 @@ export function createServer() {
     const summary = r.total
       ? `${r.passed} of ${r.total} checks passed.` + (fixes.length ? " To fix: " + fixes.map(c => `${c.scope}: ${c.title}`).join("; ") + "." : "")
       : "Nothing to check. Paste a headline, About section or bullets.";
+    return reply(r, summary);
+  });
+
+  server.registerTool("scan_cv", {
+    title: "Scan a CV for applicant tracking systems",
+    description: `Scans CV text the way applicant tracking software reads it: email and phone in the main text, a name on the first line, plain Experience, Education and Skills headings, job date ranges, word count, symbol-font characters, joined letters, decorative bullets, letter-spaced words and column gaps. Returns the rows to fix and the rows that passed. It gives no score. English only. ${PROMISE}`,
+    inputSchema: {
+      text: z.string().max(20000).describe("The CV as plain text, copied from the file.")
+    },
+    annotations: { ...ANNOTATIONS, title: "Scan a CV for applicant tracking systems" }
+  }, async args => {
+    const r = scanCv(args);
+    const summary = r.toFix.length + r.passed.length
+      ? `${r.toFix.length} to fix, ${r.passed.length} looking good.` + (r.toFix.length ? " To fix: " + r.toFix.map(c => c.title).join("; ") + "." : "")
+      : "Nothing to scan. Paste the CV text.";
     return reply(r, summary);
   });
 
@@ -75,6 +90,20 @@ export function createServer() {
     return reply(r, r.headline ? `${r.headline}\n(${r.length} characters${r.overLimit ? ", over LinkedIn's 220 limit" : ""}${fixes.length ? "; to fix: " + fixes.map(c => c.title).join("; ") : ""})` : "Give at least a role.");
   });
 
+  server.registerTool("suggest_headlines", {
+    title: "Suggest headlines from a profile",
+    description: `Takes a current headline or a whole profile and returns up to four ready headlines: proof first, certificates first, search terms first and a short one. It only reorders and trims the words given, swaps clichés for plain words, drops buzzword parts and the employer name, and checks each result. ${PROMISE}`,
+    inputSchema: {
+      text: z.string().max(20000).describe("The current headline, or the whole profile with the headline on the first line.")
+    },
+    annotations: { ...ANNOTATIONS, title: "Suggest headlines from a profile" }
+  }, async args => {
+    const r = suggestHeadlines(args);
+    return reply(r, r.suggestions.length
+      ? r.suggestions.map(s => `${s.label}: ${s.headline} (${s.length} characters${s.toFix ? `, ${s.toFix} to fix` : ""})`).join("\n") + "\n" + r.note
+      : r.note);
+  });
+
   server.registerTool("certificate_proof", {
     title: "Turn a certificate into proof",
     description: `Formats a certificate for LinkedIn's Licenses & certifications section and turns what was built or changed with it into an experience bullet. Warns when the text describes studying rather than doing. ${PROMISE}`,
@@ -94,7 +123,7 @@ export function createServer() {
     title: "Rewrite a profile using only real facts",
     description: "Rewrites a LinkedIn profile or CV from the user's own facts, asks for missing numbers instead of inventing them, then checks the result.",
     argsSchema: {
-      profile: z.string().describe("The current profile or CV text."),
+      profile: z.string().max(20000).describe("The current profile or CV text."),
       targetRole: z.string().optional().describe("The role the user is aiming for.")
     }
   }, ({ profile, targetRole }) => ({
