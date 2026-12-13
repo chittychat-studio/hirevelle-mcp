@@ -12,9 +12,10 @@ Hosted, no sign-in:
 https://mcp.hirevelle.cardzo.co.in/mcp
 ```
 
-- **Claude:** Settings, Connectors, Add custom connector, then paste the URL.
+- **Claude:** listed in the Claude connectors directory as Hirevelle. You can also add it under Settings, Connectors, Add custom connector, with the URL above.
 - **ChatGPT:** add a custom MCP server, paste the URL and choose no authentication.
 - **Claude Code:** `claude mcp add --transport http hirevelle https://mcp.hirevelle.cardzo.co.in/mcp`
+- **Gemini CLI:** `gemini extensions install https://github.com/chittychat-studio/hirevelle-mcp`. This repository is a Gemini CLI extension: `gemini-extension.json` connects to the hosted server, and `GEMINI.md` tells the model how to use the tools without inventing anything.
 
 It is listed in the official MCP registry as `in.co.cardzo.hirevelle/mcp`.
 

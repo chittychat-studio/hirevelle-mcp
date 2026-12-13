@@ -1,6 +1,6 @@
 {
   "name": "hirevelle-mcp",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Hirevelle profile tools as an MCP server: fixed-rule LinkedIn and CV checks that never invent achievements and store nothing.",
   "type": "module",
   "license": "MIT",

@@ -136,3 +136,20 @@ test("rejects oversized tool input through schema limits", async () => {
   assert.equal(r.isError, true);
   await client.close();
 });
+
+test("1.2.1: clinical fields count, certificate bullets need a verb, scan_cv names its passes", async () => {
+  const { client } = await connect();
+  const h = await client.callTool({ name: "build_headline", arguments: { role: "Staff Nurse", toolOrField: "Acute Medicine", outcome: "Clear handovers" } });
+  assert.doesNotMatch(h.content[0].text, /No tool, method or field/);
+  const noVerb = await client.callTool({ name: "certificate_proof", arguments: { certificateName: "Google AI Essentials", whatYouBuilt: "a weekly rota planner" } });
+  assert.match(noVerb.content[0].text, /Start the bullet with what you did/);
+  assert.match(noVerb.content[0].text, /Bullet: A weekly rota planner\./);
+  const verb = await client.callTool({ name: "certificate_proof", arguments: { certificateName: "Google AI Essentials", whatYouBuilt: "Built a weekly rota planner" } });
+  assert.doesNotMatch(verb.content[0].text, /Start the bullet/);
+  const one = await client.callTool({ name: "scan_cv", arguments: { text: "Priya Shah, Staff Nurse, priya@example.com, 07700 900123. Experience: Staff Nurse, City Hospital, Jan 2021 - Present. Education: BSc Nursing, 2020. Skills: triage." } });
+  assert.match(one.content[0].text, /Looking good: Email address found/);
+  assert.match(one.content[0].text, /came through as one line/);
+  const lined = await client.callTool({ name: "scan_cv", arguments: { text: "Priya Shah\nStaff Nurse\npriya@example.com\n\nExperience\nStaff Nurse, City Hospital, Jan 2021 - Present\n\nEducation\nBSc Nursing, 2020\n\nSkills\nTriage" } });
+  assert.doesNotMatch(lined.content[0].text, /one line/);
+  await client.close();
+});

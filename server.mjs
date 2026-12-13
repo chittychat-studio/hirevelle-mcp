@@ -11,7 +11,7 @@ const reply = (data, summary) => ({
 });
 
 export function createServer() {
-  const server = new McpServer({ name: "hirevelle", version: "1.2.0" });
+  const server = new McpServer({ name: "hirevelle", version: "1.2.1" });
 
   server.registerTool("check_profile", {
     title: "Check a LinkedIn profile or CV",
@@ -41,8 +41,11 @@ export function createServer() {
     annotations: { ...ANNOTATIONS, title: "Scan a CV for applicant tracking systems" }
   }, async args => {
     const r = scanCv(args);
+    const oneLine = String(args.text || "").trim().split(/\n+/).length < 3 && r.toFix.some(c => /heading/i.test(c.title));
     const summary = r.toFix.length + r.passed.length
       ? `${r.toFix.length} to fix, ${r.passed.length} looking good.` + (r.toFix.length ? " To fix: " + r.toFix.map(c => c.title).join("; ") + "." : "")
+        + (r.passed.length ? " Looking good: " + r.passed.map(c => c.title).join("; ") + "." : "")
+        + (oneLine ? " The text came through as one line, so headings could not be read on lines of their own. Paste the CV with its line breaks to check them." : "")
       : "Nothing to scan. Paste the CV text.";
     return reply(r, summary);
   });

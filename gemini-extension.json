@@ -1,0 +1,11 @@
+{
+  "name": "hirevelle",
+  "version": "1.2.1",
+  "description": "LinkedIn profile and CV checks with fixed rules, not AI: buzzwords, AI-sounding phrases, missing results, a CV scan for applicant tracking software, job-ad gaps and headlines.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "hirevelle": {
+      "httpUrl": "https://mcp.hirevelle.cardzo.co.in/mcp"
+    }
+  }
+}

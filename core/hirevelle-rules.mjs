@@ -37,7 +37,7 @@ export const DOMAIN = ["servicenow","itsm","itil","aws","azure","gcp","salesforc
   "logistics","supply chain","procurement","operations","manufacturing","construction","hospitality","nonprofit",
   "charity","government","energy","automotive","media","edtech","healthtech","recruitment","customer service",
   "lean","six sigma","project management","budgeting","forecasting","negotiation","shopify","mailchimp",
-  "nursing","icu","acute care","clinical safety","payments","lending","kyc","aml","open banking","selenium",
+  "nursing","icu","acute care","acute medicine","emergency medicine","critical care","intensive care","paediatrics","pediatrics","midwifery","oncology","cardiology","mental health","primary care","general practice","physiotherapy","radiography","clinical safety","payments","lending","kyc","aml","open banking","selenium",
   "postman","jenkins","cypress","playwright","jmeter","testng","test automation","api testing","istqb",
   "zendesk","freshdesk","jaws","nvda","wcag","accessibility","ifrs","ipo","m&a","bpo","eicr","haccp","bs 7671",
   "18th edition","nvq","cscs","cqc","electronic mar","illustrator","indesign","premiere","after effects","uber eats",
@@ -546,9 +546,12 @@ export function certificateProof({ certificateName, issuer, whatYouBuilt, result
   const parts = [trimDot(whatYouBuilt), trimDot(result)].filter(Boolean).map(cap);
   const bullet = parts.length ? parts.join(". ") + "." : "";
   const notBuilt = !!str(whatYouBuilt).trim() && NOT_BUILT.test(str(whatYouBuilt));
+  const noVerb = !notBuilt && /^\s*(?:a|an|the|my|our|their|this|that|some|one|two|three|\d)\b/i.test(str(whatYouBuilt));
   const warning = notBuilt
     ? "This describes studying, not something you built or changed. That's fine, but it isn't a bullet yet. Keep the certificate under Licenses & certifications until you've used it on something real."
-    : null;
+    : noVerb
+      ? "Start the bullet with what you did, such as Built, Set up, Cut or Trained. These are your words as given; add the verb that is true."
+      : null;
   return { licenseEntry, bullet, warning };
 }
 
