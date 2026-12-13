@@ -86,3 +86,19 @@ test("OpenAI apps challenge is served as text/plain from env, 404 when unset", a
   if (prev === undefined) delete process.env.OPENAI_APPS_CHALLENGE; else process.env.OPENAI_APPS_CHALLENGE = prev;
   await stop(srv);
 });
+
+test("serves the Hirevelle favicon, icon and a home page that links them", async () => {
+  const { srv, base } = await start();
+  const ico = await fetch(base + "/favicon.ico");
+  assert.equal(ico.status, 200);
+  assert.equal(ico.headers.get("content-type"), "image/x-icon");
+  assert.ok((await ico.arrayBuffer()).byteLength > 1000);
+  const png = await fetch(base + "/icon-192.png");
+  assert.equal(png.status, 200);
+  assert.equal(png.headers.get("content-type"), "image/png");
+  const home = await fetch(base + "/");
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /rel="icon" href="\/favicon.ico"/);
+  assert.equal((await fetch(base + "/favicon.ico", { method: "POST" })).status, 404);
+  await stop(srv);
+});

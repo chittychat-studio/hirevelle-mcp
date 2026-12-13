@@ -11,7 +11,7 @@ const reply = (data, summary) => ({
 });
 
 export function createServer() {
-  const server = new McpServer({ name: "hirevelle", version: "1.2.1" });
+  const server = new McpServer({ name: "hirevelle", version: "1.2.2" });
 
   server.registerTool("check_profile", {
     title: "Check a LinkedIn profile or CV",

@@ -1,11 +1,22 @@
 #!/usr/bin/env node
 import { createServer as createNodeServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createServer } from "./server.mjs";
 
 export const BODY_LIMIT = 200 * 1024;
 export const BATCH_LIMIT = 5;
+
+const asset = name => readFileSync(new URL(`./public/${name}`, import.meta.url));
+const STATIC = {
+  "/favicon.ico": { type: "image/x-icon", body: asset("favicon.ico") },
+  "/icon-192.png": { type: "image/png", body: asset("icon-192.png") },
+  "/": {
+    type: "text/html; charset=utf-8",
+    body: Buffer.from(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Hirevelle MCP server</title><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/icon-192.png"></head><body><p>Hirevelle MCP server. Connect at /mcp. Website: <a href="https://hirevelle.cardzo.co.in/">hirevelle.cardzo.co.in</a></p></body></html>`)
+  }
+};
 
 const rpcError = (res, status, code, message) => {
   if (res.headersSent) return;
@@ -54,6 +65,13 @@ export function createHttpServer({ allowedOrigins = (process.env.ALLOWED_ORIGINS
       if (!token) { res.writeHead(404, { "Content-Type": "text/plain" }); res.end("Not found"); return; }
       res.writeHead(200, { "Content-Type": "text/plain" });
       res.end(token);
+      return;
+    }
+    const file = STATIC[url.pathname];
+    if (file && (req.method === "GET" || req.method === "HEAD")) {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.writeHead(200, { "Content-Type": file.type, "Content-Length": file.body.length });
+      res.end(req.method === "HEAD" ? undefined : file.body);
       return;
     }
     if (url.pathname !== "/mcp") { rpcError(res, 404, -32601, "Not found"); return; }
